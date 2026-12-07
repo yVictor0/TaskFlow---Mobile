@@ -7,7 +7,7 @@ export default function App() {
   return (
     <View style={styles.container}>
       <Text>app no navegador</Text>
-      <Text>vc da o cu, {vc}</Text>
+      <Text style={styles.titulo}>vc da o cu, {vc}</Text>
       <StatusBar style="auto" />
     </View>
   );
@@ -16,8 +16,13 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: '#ffffff',
     alignItems: 'center',
     justifyContent: 'center',
+    
   },
+  titulo:{
+    color: 'red',
+  }
+
 });
