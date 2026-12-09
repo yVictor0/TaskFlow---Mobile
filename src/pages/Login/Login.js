@@ -8,23 +8,41 @@ import {
   Text,
   TextInput,
   View,
+  ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import api, { mensagensDeErro } from "../../interceptor/api";
+import { useAuth } from "../../context/AuthContext";
 
 export default function Login() {
+  const { login } = useAuth();
+
   const [senha, setSenha] = useState("");
   const [email, setEmail] = useState("");
   const [mostrar_senha, setMostrar_senha] = useState(false);
   const [erro, setErro] = useState("");
+  const [carregando, setCarregando] = useState(false);
 
-  function entrar() {
+  async function entrar() {
     if (email.trim() === "" || senha === "") {
       setErro("Preencha o email e a senha");
       return;
     }
 
     setErro("");
-    console.log("entrando com ", email);
+    setCarregando(true);
+    try {
+      const resposta = await api.post("/auth/login", {
+        email: email.trim(),
+        senha,
+      });
+      const { token, usuario } = resposta.data;
+      await login(usuario, token);
+    } catch (e) {
+      setErro(mensagensDeErro(e).join("\n"));
+    } finally {
+      setCarregando(false);
+    }
   }
 
   return (
@@ -33,18 +51,17 @@ export default function Login() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.conteudo}
       >
-        <Image
+        {/* <Image
           source={{
             uri: "https://encrypted-tbn0.gstatic.com/licensed-image?q=tbn:ANd9GcQyDMOYMDVCRa_0CtbTjiXIq9SAMcWAHyPNL-A7jV81dSlkovr9pnO57wuLHHa_BJXzGuOt1kO_LRy-zHQ",
           }}
           style={styles.logo}
           resizeMode="contain"
-        />
+        /> */}
 
         <Text style={styles.titulo}>TaskFlow</Text>
         <Text style={styles.Subtitulo}>Entre</Text>
 
-        {/* Mensagem de erro */}
         {erro !== "" && <Text style={styles.textoErro}>{erro}</Text>}
 
         <TextInput
@@ -89,7 +106,6 @@ export default function Login() {
           </Pressable>
         </View>
 
-        {/* Corrigido: estilo botaoEsqueci + função recebendo { pressed } */}
         <Pressable
           accessibilityRole="button"
           onPress={() => console.log("esquecer senhas")}
@@ -108,16 +124,20 @@ export default function Login() {
           )}
         </Pressable>
 
-        {/* Conectado à função entrar */}
         <Pressable
           accessibilityRole="button"
           onPress={entrar}
+          disabled={carregando}
           style={({ pressed }) => [
             styles.botao,
             pressed && styles.botaopressionado,
           ]}
         >
-          <Text style={styles.textobotao}>ENTRAR</Text>
+          {carregando ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text style={styles.textobotao}>ENTRAR</Text>
+          )}
         </Pressable>
       </KeyboardAvoidingView>
     </SafeAreaView>
