@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -8,24 +7,43 @@ import {
   Text,
   TextInput,
   View,
+  ActivityIndicator,
 } from "react-native";
+import { useRouter } from "expo-router"; // 1. Importado o roteador
 import { SafeAreaView } from "react-native-safe-area-context";
+import api, { mensagensDeErro } from "../../interceptor/api";
+import { useAuth } from "../../context/AuthContext";
 
 export default function Login() {
-  const [nome, setNome] = useState("");
+  const { login } = useAuth();
+  const router = useRouter(); // 2. Inicializado o router
+
   const [senha, setSenha] = useState("");
   const [email, setEmail] = useState("");
   const [mostrar_senha, setMostrar_senha] = useState(false);
   const [erro, setErro] = useState("");
+  const [carregando, setCarregando] = useState(false);
 
-  function entrar() {
-    if (email.trim() === "" || senha === "" || nome === "") {
-      setErro("Preencha o email e a senha e o nome");
+  async function entrar() {
+    if (email.trim() === "" || senha === "") {
+      setErro("Preencha o email e a senha");
       return;
     }
 
     setErro("");
-    console.log("CONTA CRIADA, BEM VINDO!",nome);
+    setCarregando(true);
+    try {
+      const resposta = await api.post("/auth/login", {
+        email: email.trim(),
+        senha,
+      });
+      const { token, usuario } = resposta.data;
+      await login(usuario, token);
+    } catch (e) {
+      setErro(mensagensDeErro(e).join("\n"));
+    } finally {
+      setCarregando(false);
+    }
   }
 
   return (
@@ -34,24 +52,10 @@ export default function Login() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.conteudo}
       >
-
         <Text style={styles.titulo}>TaskFlow</Text>
-        <Text style={styles.Subtitulo}>CRIE SUA CONTA!</Text>
+        <Text style={styles.Subtitulo}>ENTRE AQUI!</Text>
 
         {erro !== "" && <Text style={styles.textoErro}>{erro}</Text>}
-
-
-         <TextInput
-          style={styles.input}
-          placeholder="Nome"
-          value={nome}
-          onChangeText={(texto) => {
-            setNome(texto.toLowerCase());
-            if (erro) setErro("");
-          }}
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
 
         <TextInput
           style={styles.input}
@@ -94,15 +98,58 @@ export default function Login() {
             </Text>
           </Pressable>
         </View>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => console.log("esquecer senhas")}
+          hitSlop={10}
+          style={styles.botaoEsqueci}
+        >
+          {({ pressed }) => (
+            <Text
+              style={[
+                styles.textoEsqueci,
+                pressed && styles.textoEsqueciPressionado,
+              ]}
+            >
+              Esqueci minha senha
+            </Text>
+          )}
+        </Pressable>
+
         <Pressable
           accessibilityRole="button"
           onPress={entrar}
+          disabled={carregando}
           style={({ pressed }) => [
             styles.botao,
             pressed && styles.botaopressionado,
           ]}
         >
-          <Text style={styles.textobotao}>CRIAR CONTA</Text>
+          {carregando ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text style={styles.textobotao}>ENTRAR</Text>
+          )}
+        </Pressable>
+
+        {/* 3. Navegação pelo Expo Router para a rota /cadastrar */}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/cadastrar")}
+          hitSlop={10}
+          style={styles.botaoCriarConta}
+        >
+          {({ pressed }) => (
+            <Text
+              style={[
+                styles.textoCriarConta,
+                pressed && styles.textoCriarContaPressionado,
+              ]}
+            >
+              Criar Conta
+            </Text>
+          )}
         </Pressable>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -212,5 +259,20 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     fontSize: 16,
     fontWeight: "bold",
+  },
+  botaoCriarConta: {
+    alignSelf: "center",
+    marginTop: 16,
+    marginBottom: 24,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+  },
+  textoCriarConta: {
+    color: "#007AFF",
+    fontSize: 14,
+  },
+  textoCriarContaPressionado: {
+    textDecorationLine: "underline",
+    opacity: 0.7,
   },
 });
